@@ -4,7 +4,7 @@ Week 5 assignment for **CS 2205: Web Programming** at the University of the Peop
 
 A to-do list page where a user can add, edit, remove, and complete tasks. The main idea practiced is **event delegation**: one click listener on the whole list handles every Edit button, Remove button, and checkbox, including tasks added later.
 
-**Live demo:** https://swe-kileo.github.io/web-programming-unit5-todo-list/ *(after enabling GitHub Pages, see below)*
+**Live demo:** https://swe-kileo.github.io/web-programming-unit5-todo-list/ 
 
 ## Features
 
