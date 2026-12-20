@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>To-Do List</title>
+
+  <style>
+    /* Grey page background so the white card stands out. */
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f4f4f4;
+      margin: 0;
+      padding: 20px;
+    }
+
+    /* White card that holds the whole to-do list. */
+    .todo-card {
+      max-width: 600px;
+      margin: 30px auto;
+      padding: 10px 24px 24px;
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    }
+    h1 { font-size: 32px; margin: 30px 0 20px; }
+
+    /* The text box and the Add Task button sit side by side. */
+    .add-task-row { display: flex; gap: 10px; }
+    #taskInput {
+      flex: 1;
+      padding: 8px;
+      font-size: 15px;
+      border: 1px solid #cccccc;
+      border-radius: 4px;
+    }
+
+    /* Buttons: green for adding, red for editing and removing (as in figure). */
+    button {
+      padding: 8px 12px;
+      font-size: 14px;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    #addTaskButton { background: #4caf50; font-size: 15px; padding: 8px 16px; }
+    .edit-button, .remove-button {
+      background: #f44336;
+      padding: 6px 12px;
+      margin: 4px 8px 0 0;
+    }
+
+    /* The list has no bullets, and each task gets some space below it. */
+    #taskList { list-style: none; padding: 0; margin: 20px 0 0; }
+    .task-item { margin-bottom: 14px; }
+    .task-item input { margin-right: 6px; }
+
+    /* A completed task is shown with a line through the text. */
+    .completed .task-text {
+      text-decoration: line-through;
+      color: #555555;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="todo-card">
+    <h1>To-Do List</h1>
+
+    <div class="add-task-row">
+      <input type="text" id="taskInput" placeholder="Enter new task"
+             aria-label="New task">
+      <button type="button" id="addTaskButton">Add Task</button>
+    </div>
+
+    <!-- Empty at first. JavaScript adds one li for every task. -->
+    <ul id="taskList"></ul>
+  </div>
+
+  <script>
+    // ---- Elements the script needs ----------------------------------------
+    const taskInput = document.getElementById("taskInput");
+    const addTaskButton = document.getElementById("addTaskButton");
+    const taskList = document.getElementById("taskList");
+
+    // ---- Building one task ------------------------------------------------
+    // Makes a button with the given words and class name, so the Edit and
+    // Remove buttons do not need the same code written twice.
+    function createButton(buttonText, buttonClassName) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = buttonText;
+      button.className = buttonClassName;
+      return button;
+    }
+
+    // Builds a task (checkbox, text, Edit and Remove buttons) and appends it
+    // to the list. textContent is used for the task text so that anything the
+    // user types is shown as plain text and not treated as HTML.
+    function addTaskToList(taskText, isCompleted) {
+      const taskItem = document.createElement("li");
+      taskItem.className = "task-item";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = isCompleted;
+
+      const taskTextSpan = document.createElement("span");
+      taskTextSpan.className = "task-text";
+      taskTextSpan.textContent = taskText;
+
+      // The line break puts the buttons on the line below the task text.
+      taskItem.appendChild(checkbox);
+      taskItem.appendChild(taskTextSpan);
+      taskItem.appendChild(document.createElement("br"));
+      taskItem.appendChild(createButton("Edit", "edit-button"));
+      taskItem.appendChild(createButton("Remove", "remove-button"));
+
+      if (isCompleted) {
+        taskItem.classList.add("completed");
+      }
+      taskList.appendChild(taskItem);
+    }
+
+    // ---- Add a task ---------------------------------------------------------
+    function handleAddTask() {
+      const newTaskText = taskInput.value.trim();
+
+      // An empty task would make an empty row, so the user is told instead.
+      if (newTaskText === "") {
+        alert("Please enter a task.");
+        return;
+      }
+
+      addTaskToList(newTaskText, false);
+      taskInput.value = "";   // clear the box, ready for the next task
+      taskInput.focus();
+    }
+
+    // ---- Edit, remove, and complete a task ------------------------------------
+    // The prompt box starts with the current text. If the user presses Cancel
+    // the result is null and nothing changes.
+    function editTask(taskItem) {
+      const taskTextSpan = taskItem.querySelector(".task-text");
+      const editedText = prompt("Edit task:", taskTextSpan.textContent);
+
+      if (editedText === null) {
+        return;
+      }
+      // A blank answer keeps the old text, so a task never becomes empty.
+      if (editedText.trim() !== "") {
+        taskTextSpan.textContent = editedText.trim();
+      }
+    }
+
+    function removeTask(taskItem) {
+      taskItem.remove();
+    }
+
+    // Adds or removes the "completed" class, which CSS turns into strike-through.
+    function updateCompletedState(taskItem, isChecked) {
+      if (isChecked) {
+        taskItem.classList.add("completed");
+      } else {
+        taskItem.classList.remove("completed");
+      }
+    }
+
+    // ---- Event delegation ------------------------------------------------------
+    // One click listener on the whole list handles every Edit button, Remove
+    // button and checkbox, including tasks added later. Without delegation
+    // each new task would need its own listeners. event.target is the element
+    // that was clicked, and its parent is the li (the task) it belongs to.
+    function handleTaskListClick(event) {
+      const clickedElement = event.target;
+      const taskItem = clickedElement.parentElement;
+
+      if (clickedElement.classList.contains("edit-button")) {
+        editTask(taskItem);
+      } else if (clickedElement.classList.contains("remove-button")) {
+        removeTask(taskItem);
+      } else if (clickedElement.type === "checkbox") {
+        updateCompletedState(taskItem, clickedElement.checked);
+      }
+      // Clicks on anything else in the list (like the task text) do nothing.
+    }
+
+    // ---- Event listeners -------------------------------------------------------
+    addTaskButton.addEventListener("click", handleAddTask);
+    taskList.addEventListener("click", handleTaskListClick);
+
+    // Pressing Enter in the text box adds the task too.
+    taskInput.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        handleAddTask();
+      }
+    });
+
+    // ---- Starting tasks (the two from the figure in the assignment) ----------
+    addTaskToList("Finish CS2205 programming assignment", true);
+    addTaskToList("Buy vegetables", false);
+  </script>
+</body>
+</html>
